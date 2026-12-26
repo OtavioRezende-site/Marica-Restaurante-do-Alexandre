@@ -138,4 +138,317 @@ document.getElementById('obs').addEventListener('input',updateBag);
 function openBag(o){document.getElementById('drawer').classList.toggle('open',o)}
 render();
 if(location.hash==='#teste'){chg(0,1);openBag(true)}
+</script><style>/* Pacco-level bag engine, identity from site vars */
+#bagbtn,.bagbtn,#drawer,.drawer{display:none!important}
+.item .imgwrap,.item-photo{position:relative!important}
+.item img,.item-photo img{object-fit:contain!important;background:color-mix(in srgb,var(--ink,#222) 7%,var(--bg,#fff))}
+.item .imgwrap img{width:min(340px,100%)!important;height:250px!important;border-radius:18px}
+.v-full .item .imgwrap,.v-banner .item .imgwrap{width:100%}
+.v-full .item .imgwrap img,.v-banner .item .imgwrap img{width:100%!important;height:270px!important}
+.item-photo{aspect-ratio:auto!important}
+.item-photo img{width:100%!important;height:260px!important}
+.foto-ilustrativa{position:absolute!important;left:10px;bottom:10px;z-index:3;background:rgba(0,0,0,.66);color:#fff;font-size:11px;line-height:1;padding:5px 9px;border-radius:999px;letter-spacing:.02em}
+@media(max-width:820px){.item .imgwrap{width:100%}.item .imgwrap img{width:100%!important;height:240px!important}.item-photo img{height:240px!important}}
+.pz-float{position:fixed;left:18px;bottom:18px;z-index:90;width:56px;height:56px;border-radius:50%;border:0;background:#25d366;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 14px 34px rgba(0,0,0,.35);transition:transform .2s}
+.pz-float:hover{transform:translateY(-3px) scale(1.04)}
+.pz-float-ig{background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888)}
+.pz-bagbtn{position:fixed;right:18px;bottom:18px;z-index:90;display:flex;align-items:center;gap:9px;background:var(--accent,#b33);color:#fff;border:0;border-radius:999px;padding:15px 22px;font:inherit;font-weight:900;font-size:16px;cursor:pointer;box-shadow:0 18px 44px rgba(0,0,0,.4)}
+.pz-count{background:#fff;color:var(--accent,#b33);min-width:26px;height:26px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;padding:0 6px}
+.pz-count[hidden]{display:none}
+@keyframes pzPop{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+.pz-pop{animation:pzPop .45s ease}
+@keyframes pzBurst{0%{transform:scale(1)}50%{transform:scale(1.55)}100%{transform:scale(1)}}
+.pz-burst{animation:pzBurst .45s ease}
+.pz-fly{position:fixed;z-index:200;object-fit:contain;border-radius:16px;pointer-events:none;transition:transform .65s cubic-bezier(.3,-.1,.3,1),opacity .65s}
+.pz-drawer,.pz-modal{position:fixed;inset:0;z-index:120}
+.pz-drawer[hidden],.pz-modal[hidden]{display:none}
+.pz-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.62);opacity:0;transition:opacity .25s}
+.pz-drawer.open .pz-backdrop,.pz-modal.open .pz-backdrop{opacity:1}
+.pz-panel{position:absolute;right:0;top:0;height:100dvh;width:min(460px,100vw);background:var(--bg,#fff);color:var(--ink,#222);display:flex;flex-direction:column;transform:translateX(102%);transition:transform .28s ease;box-shadow:-24px 0 60px rgba(0,0,0,.35)}
+.pz-drawer.open .pz-panel{transform:none}
+.pz-head{display:flex;align-items:center;gap:14px;padding:20px 22px 14px;border-bottom:1px solid color-mix(in srgb,var(--ink,#222) 14%,transparent)}
+.pz-headbag{width:48px;height:48px;border-radius:16px;background:var(--accent,#b33);color:#fff;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.pz-head small{text-transform:uppercase;letter-spacing:.14em;font-weight:800;opacity:.65;font-size:11px}
+.pz-head h2{margin:2px 0 0;font-size:26px;line-height:1.1}
+.pz-close{margin-left:auto;background:none;border:0;color:inherit;font-size:32px;line-height:1;cursor:pointer;padding:6px}
+.pz-scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:8px 22px 22px}
+.pz-empty{text-align:center;padding:44px 10px;opacity:.85}
+.pz-empty span{display:inline-flex;width:92px;height:92px;border-radius:28px;border:2px dashed color-mix(in srgb,var(--accent,#b33) 55%,transparent);color:var(--accent,#b33);align-items:center;justify-content:center}
+.pz-empty svg{width:46px;height:46px}
+.pz-line{display:flex;gap:14px;align-items:center;padding:16px 0;border-bottom:1px solid color-mix(in srgb,var(--ink,#222) 12%,transparent)}
+.pz-thumb{position:relative;flex:0 0 auto;line-height:0}
+.pz-thumb img{width:92px;height:92px;object-fit:contain;border-radius:16px;background:color-mix(in srgb,var(--ink,#222) 7%,var(--bg,#fff))}
+.pz-selo{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.66);color:#fff;font-size:9px;line-height:1;padding:3px 7px;border-radius:999px}
+.pz-line-info{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.pz-line-info small{opacity:.7}.pz-line-info strong{color:var(--accent,#b33)}
+.pz-line-ctl{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.pz-qty{display:inline-flex;align-items:center;gap:10px;border:2px solid var(--accent,#b33);border-radius:999px;padding:3px 8px}
+.pz-qty button{width:28px;height:28px;border-radius:50%;border:0;background:transparent;color:inherit;font-size:18px;font-weight:900;cursor:pointer}
+.pz-remove{background:none;border:0;color:inherit;opacity:.65;font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-decoration:underline}
+.pz-reco{margin:18px 0 4px}
+.pz-reco h3{margin:0 0 10px;font-size:17px}
+.pz-reco-row{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x mandatory}
+.pz-reco-card{flex:0 0 128px;scroll-snap-align:start;border:1px solid color-mix(in srgb,var(--ink,#222) 14%,transparent);border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:5px;background:color-mix(in srgb,var(--ink,#222) 4%,var(--bg,#fff))}
+.pz-reco-img{position:relative;line-height:0}
+.pz-reco-img img{width:100%;height:86px;object-fit:contain;border-radius:12px;background:color-mix(in srgb,var(--ink,#222) 7%,var(--bg,#fff))}
+.pz-reco-card b{font-size:13px;line-height:1.25}
+.pz-reco-card small{opacity:.75;font-size:12px}
+.pz-reco-card button{margin-top:auto;background:var(--accent,#b33);color:#fff;border:0;border-radius:999px;padding:8px 10px;font:inherit;font-weight:800;font-size:13px;cursor:pointer}
+.pz-total{font-size:23px;font-weight:900;margin:18px 0 6px}
+.pz-total small{display:block;font-size:13px;font-weight:600;opacity:.75;margin-top:4px}
+.pz-field{display:block;margin:14px 0;font-weight:800;font-size:14px}
+.pz-field>span{display:block;margin-bottom:8px}
+.pz-field input,.pz-field textarea{width:100%;box-sizing:border-box;margin-top:7px;padding:14px 15px;border-radius:14px;border:2px solid color-mix(in srgb,var(--ink,#222) 22%,transparent);background:color-mix(in srgb,var(--ink,#222) 4%,var(--bg,#fff));color:inherit;font:inherit;font-weight:600;font-size:16px}
+.pz-toggle{display:flex;gap:10px;flex-wrap:wrap}
+.pz-toggle button{flex:1;padding:13px 10px;border-radius:999px;border:2px solid color-mix(in srgb,var(--ink,#222) 25%,transparent);background:transparent;color:inherit;font:inherit;font-weight:800;cursor:pointer;min-width:96px}
+.pz-toggle button.on{background:var(--accent,#b33);border-color:var(--accent,#b33);color:#fff}
+.pz-invalid input{border-color:#d92d20!important}
+.pz-invalid .pz-toggle button{border-color:#d92d20}
+@keyframes pzShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.pz-shake{animation:pzShake .3s ease 2}
+.pz-foot{padding:16px 22px calc(16px + env(safe-area-inset-bottom));border-top:1px solid color-mix(in srgb,var(--ink,#222) 14%,transparent);background:var(--bg,#fff)}
+.pz-send{width:100%;background:var(--accent,#b33);color:#fff;border:0;border-radius:999px;padding:17px;font:inherit;font-weight:900;font-size:17px;cursor:pointer}
+.pz-foot p{margin:10px 2px 0;font-size:13px;opacity:.72;text-align:center}
+.pz-modal{z-index:150;display:flex;align-items:center;justify-content:center;padding:18px}
+.pz-card{position:relative;width:min(420px,100%);max-height:88dvh;overflow:auto;background:var(--bg,#fff);color:var(--ink,#222);border-radius:26px;padding:26px;text-align:center;transform:translateY(16px) scale(.97);opacity:0;transition:all .22s ease;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.pz-modal.open .pz-card{transform:none;opacity:1}
+.pz-card img{width:100%;height:190px;object-fit:contain;border-radius:18px;background:color-mix(in srgb,var(--ink,#222) 7%,var(--bg,#fff));margin-bottom:14px}
+.pz-card h3{margin:0 0 10px;font-size:24px}
+.pz-card p{margin:6px 0;line-height:1.5}
+.pz-modal-btns{display:flex;gap:12px;margin-top:20px}
+.pz-btn{flex:1;padding:14px;border-radius:999px;font:inherit;font-weight:900;cursor:pointer;border:2px solid var(--accent,#b33)}
+.pz-btn.solid{background:var(--accent,#b33);color:#fff}
+.pz-btn.ghost{background:transparent;color:inherit}
+@media(max-width:640px){.pz-panel{width:100vw}.pz-bagbtn{right:14px;bottom:14px;padding:14px 19px}.pz-float{left:14px;bottom:14px;width:52px;height:52px}.pz-thumb img{width:80px;height:80px}}
+@media(prefers-reduced-motion:reduce){.pz-fly{display:none}.pz-panel,.pz-card{transition:none}}
+</style><script>window.__PZCFG__={"name": "Restaurante do Alexandre", "wa": "5521964745934", "insta": "https://www.instagram.com/restaurantedoalexandre/", "niche": {"label": "Ponto do grelhado ou preferência", "placeholder": "Como você prefere o prato"}};</script><script>(function(){
+"use strict";
+var CFG=window.__PZCFG__;
+var WA_SVG='<svg viewBox="0 0 32 32" width="28" height="28" fill="#fff" aria-hidden="true"><path d="M16 3C9.4 3 4 8.3 4 14.9c0 2.3.7 4.6 1.9 6.5L4 29l7.8-2c1.3.7 2.7 1 4.2 1 6.6 0 12-5.3 12-11.9S22.6 3 16 3zm0 21.7c-1.4 0-2.7-.4-3.9-1.1l-.3-.2-2.9.8.8-2.8-.2-.3c-.8-1.3-1.2-2.7-1.2-4.2C8.3 12.5 11.7 9 16 9s7.7 3.5 7.7 7.9-3.4 7.8-7.7 7.8zm4.2-5.8c-.2-.1-1.4-.7-1.6-.7-.2-.1-.4-.1-.5.1-.2.2-.6.7-.7.9-.1.1-.3.2-.5.1-2.4-1.2-4-2.6-5-4.3-.1-.2 0-.4.1-.5l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.7-1.8c-.2-.5-.4-.4-.5-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.8 2.9 4.5 4 .6.3 1.1.4 1.5.6.6.2 1.2.2 1.6.1.5-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1 0-.1-.2-.2-.4-.3z"/></svg>';
+var IG_SVG='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.6" cy="6.4" r="1.3" fill="#fff" stroke="none"/></svg>';
+var BAG_SVG='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1.8 1.8 0 0 1-1.8 1.8H8a1.8 1.8 0 0 1-1.8-1.8L5 8z"/><path d="M8.5 10.5V6.5a3.5 3.5 0 0 1 7 0v4"/></svg>';
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+var money=function(v){return "R$ "+v.toFixed(2).replace(".",",")};
+/* catalogo */
+var items=[];
+var md=document.getElementById("menu-data");
+if(md){try{items=JSON.parse(md.textContent).map(function(it){return{name:it.name,desc:it.desc||"",cat:it.cat||"",price:(it.price==null?null:+it.price),img:it.img||"",illus:!!it.illus}})}catch(e){}}
+if(!items.length){
+ document.querySelectorAll(".item").forEach(function(card){
+  var h=card.querySelector("h3"),btn=card.querySelector(".add"),img=card.querySelector("img"),p=card.querySelector("p");
+  if(!h||!btn)return;
+  var pr=btn.getAttribute("data-price");
+  items.push({name:(btn.getAttribute("data-name")||h.textContent).trim(),desc:p?p.textContent.trim():"",cat:card.getAttribute("data-cat")||"",price:(pr===""||pr==null?null:parseFloat(pr)),img:img?img.getAttribute("src"):"",illus:!!card.querySelector(".foto-ilustrativa")});
+ });
+}
+var bag=new Map();
+/* UI */
+var floatBtn=document.createElement("button");
+floatBtn.className="pz-float";floatBtn.type="button";
+floatBtn.setAttribute("aria-label",CFG.wa?"Tirar dúvida no WhatsApp":"Tirar dúvida no Instagram");
+floatBtn.innerHTML=CFG.wa?WA_SVG:IG_SVG;
+if(!CFG.wa)floatBtn.classList.add("pz-float-ig");
+var bagBtn=document.createElement("button");
+bagBtn.className="pz-bagbtn";bagBtn.type="button";bagBtn.id="pz-bagbtn";
+bagBtn.setAttribute("aria-label","Abrir sacola");
+bagBtn.innerHTML=BAG_SVG+'<span class="pz-baglabel">Sacola</span><span class="pz-count" id="pz-count" hidden>0</span>';
+var root=document.createElement("div");root.id="pz-root";
+root.innerHTML=
+'<div class="pz-drawer" id="pz-drawer" hidden><div class="pz-backdrop" data-pz-close></div>'+
+'<aside class="pz-panel" role="dialog" aria-modal="true" aria-label="Sacola de pedidos">'+
+'<div class="pz-head"><span class="pz-headbag">'+BAG_SVG+'</span><div><small>Sua sacola</small><h2>Confira seu pedido</h2></div><button class="pz-close" type="button" data-pz-close aria-label="Fechar sacola">&times;</button></div>'+
+'<div class="pz-scroll">'+
+'<div id="pz-lines"></div>'+
+'<div class="pz-reco" id="pz-reco" hidden><h3>Combina com seu pedido</h3><div class="pz-reco-row" id="pz-reco-row"></div></div>'+
+'<div class="pz-total" id="pz-total"></div>'+
+'<form id="pz-form" novalidate>'+
+'<label class="pz-field">Seu nome *<input id="pz-nome" type="text" autocomplete="name" placeholder="Como a casa te chama"></label>'+
+'<div class="pz-field"><span>Como você quer receber *</span><div class="pz-toggle"><button type="button" data-mode="entrega">Entrega</button><button type="button" data-mode="retirada">Retirada</button></div></div>'+
+'<div id="pz-addr" hidden><label class="pz-field">Endereço de entrega *<input id="pz-endereco" type="text" autocomplete="street-address" placeholder="Rua, número e bairro"></label>'+
+'<label class="pz-field">Complemento<input id="pz-complemento" type="text" placeholder="Apartamento, bloco, ponto de referência"></label></div>'+
+(CFG.niche?'<label class="pz-field">'+esc(CFG.niche.label)+'<input id="pz-niche" type="text" placeholder="'+esc(CFG.niche.placeholder||"")+'"></label>':"")+
+'<div class="pz-field"><span>Pagamento *</span><div class="pz-toggle pz-pay"><button type="button" data-pay="Pix">Pix</button><button type="button" data-pay="Cartão">Cartão</button><button type="button" data-pay="Dinheiro">Dinheiro</button></div></div>'+
+'<label class="pz-field" id="pz-troco-wrap" hidden>Troco para quanto<input id="pz-troco" type="text" inputmode="decimal" placeholder="Exemplo 100"></label>'+
+'<label class="pz-field">Observação<textarea id="pz-obs" rows="3" placeholder="Sem cebola, alergia, o que mais importar"></textarea></label>'+
+'</form></div>'+
+'<div class="pz-foot"><button class="pz-send" id="pz-send" type="button">Enviar pedido</button>'+
+'<p>'+(CFG.wa?"O pedido abre montado no WhatsApp da casa para você conferir e enviar.":"O pedido é copiado e o Instagram oficial da casa abre para você colar e enviar.")+'</p></div>'+
+'</aside></div>'+
+'<div class="pz-modal" id="pz-modal" hidden><div class="pz-backdrop"></div><div class="pz-card" role="alertdialog" aria-modal="true">'+
+'<img id="pz-modal-img" alt="" hidden><h3 id="pz-modal-title"></h3><div id="pz-modal-body"></div>'+
+'<div class="pz-modal-btns"><button type="button" class="pz-btn ghost" id="pz-modal-cancel">Voltar</button><button type="button" class="pz-btn solid" id="pz-modal-ok">Confirmar</button></div>'+
+'</div></div>';
+document.body.appendChild(floatBtn);document.body.appendChild(bagBtn);document.body.appendChild(root);
+var $=function(id){return document.getElementById(id)};
+var drawer=$("pz-drawer"),modal=$("pz-modal");
+var state={mode:"",pay:""};
+function lockScroll(on){document.documentElement.style.overflow=on?"hidden":"";document.body.style.overflow=on?"hidden":""}
+function openBag(){renderBag();drawer.hidden=false;requestAnimationFrame(function(){drawer.classList.add("open")});lockScroll(true)}
+function closeBag(){drawer.classList.remove("open");setTimeout(function(){drawer.hidden=true;lockScroll(false)},220)}
+bagBtn.addEventListener("click",openBag);
+root.querySelectorAll("[data-pz-close]").forEach(function(el){el.addEventListener("click",closeBag)});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(!modal.hidden)closeModal();else if(!drawer.hidden)closeBag()}});
+/* confirmacao */
+var modalCb=null,modalToken=0;
+function confirmBox(o){$("pz-modal-title").textContent=o.title;$("pz-modal-body").innerHTML=o.body||"";
+ var im=$("pz-modal-img");if(o.img){im.src=o.img;im.hidden=false}else im.hidden=true;
+ $("pz-modal-ok").textContent=o.ok||"Confirmar";$("pz-modal-cancel").textContent=o.cancel||"Voltar";
+ modalCb=o.onOk||null;modalToken++;modal.hidden=false;requestAnimationFrame(function(){modal.classList.add("open")});lockScroll(true)}
+function closeModal(){var tk=++modalToken;modal.classList.remove("open");setTimeout(function(){if(tk!==modalToken)return;modal.hidden=true;if(drawer.hidden)lockScroll(false)},180)}
+$("pz-modal-cancel").addEventListener("click",closeModal);
+$("pz-modal-ok").addEventListener("click",function(){var cb=modalCb;closeModal();if(cb)setTimeout(cb,60)});
+/* sacola */
+function totals(){var n=0,t=0,pending=false;bag.forEach(function(q,i){n+=q;if(items[i].price==null)pending=true;else t+=q*items[i].price});return{n:n,t:t,pending:pending}}
+function refreshCount(pop){var n=totals().n,c=$("pz-count");c.hidden=!n;c.textContent=n;
+ if(pop){bagBtn.classList.remove("pz-pop");void bagBtn.offsetWidth;bagBtn.classList.add("pz-pop");
+  c.classList.remove("pz-burst");void c.offsetWidth;c.classList.add("pz-burst")}refreshAddLabels()}
+var refreshing=false;
+function refreshAddLabels(){if(refreshing)return;refreshing=true;
+ document.querySelectorAll(".add").forEach(function(b){if(b.closest("#pz-root"))return;
+  var idx=findItem(b);if(idx<0)return;var q=bag.get(idx)||0;
+  var label=q?"Adicionar · "+q+" na sacola":"Adicionar";
+  if(b.textContent!==label)b.textContent=label});
+ refreshing=false}
+function findItem(btn){var name=btn.getAttribute&&btn.getAttribute("data-name");
+ if(name){for(var i=0;i<items.length;i++)if(items[i].name===name)return i}
+ var oc=btn.getAttribute&&btn.getAttribute("onclick");var m=oc&&oc.match(/chg\((\d+)/);if(m)return +m[1];
+ var card=btn.closest(".item");if(card){var h=card.querySelector("h3");if(h)for(var j=0;j<items.length;j++)if(items[j].name===h.textContent.trim())return j}
+ return -1}
+function fly(imgEl){if(!imgEl||!imgEl.getBoundingClientRect)return;
+ var r=imgEl.getBoundingClientRect();if(!r.width)return;
+ var target=drawer.hidden?bagBtn:root.querySelector(".pz-headbag");
+ var t=target.getBoundingClientRect();
+ var c=document.createElement("img");c.src=imgEl.currentSrc||imgEl.src;c.className="pz-fly";c.alt="";
+ c.style.left=r.left+"px";c.style.top=r.top+"px";c.style.width=r.width+"px";c.style.height=r.height+"px";
+ document.body.appendChild(c);
+ requestAnimationFrame(function(){c.style.transform="translate("+(t.left+t.width/2-(r.left+r.width/2))+"px,"+(t.top+t.height/2-(r.top+r.height/2))+"px) scale(.08)";c.style.opacity=".35"});
+ setTimeout(function(){c.remove();refreshCount(true)},680)}
+function addItem(i,imgEl){bag.set(i,(bag.get(i)||0)+1);refreshCount(false);if(imgEl)fly(imgEl);else refreshCount(true);
+ if(!drawer.hidden)renderBag();refreshAddLabels()}
+document.addEventListener("click",function(e){
+ var btn=e.target.closest?e.target.closest(".add"):null;
+ if(btn&&!btn.closest("#pz-root")){var idx=findItem(btn);if(idx>=0){e.preventDefault();e.stopPropagation();
+  var card=btn.closest(".item");addItem(idx,card?card.querySelector("img"):null);return}}
+ var qb=e.target.closest?e.target.closest(".qty button"):null;
+ if(qb&&!qb.closest("#pz-root")){var m=(qb.getAttribute("onclick")||"").match(/chg\((\d+),(-?\d+)\)/);
+  if(m){e.preventDefault();e.stopPropagation();var i=+m[1],d=+m[2];
+   if(d>0){var c2=qb.closest(".item");addItem(i,c2?c2.querySelector("img"):null)}
+   else changeQty(i,-1)}}
+},true);
+/* recomendacoes */
+function recoItems(){if(!bag.size)return[];
+ var inBag=new Set(bag.keys());
+ var comboText="";bag.forEach(function(q,i){if(/combo/i.test(items[i].name))comboText+=" "+(items[i].name+" "+items[i].desc).toLowerCase()});
+ var bagCats=new Set();bag.forEach(function(q,i){bagCats.add((items[i].cat||"").toLowerCase())});
+ var bagText="";bag.forEach(function(q,i){bagText+=" "+(items[i].name+" "+items[i].cat).toLowerCase()});
+ function score(it){var s=0,txt=(it.name+" "+it.cat+" "+it.desc).toLowerCase();
+  if(/bebida|refri|suco|shake|café|cafe|cappuccino|chocolate quente/.test(txt))s+=3;
+  if(/sobremesa|doce|fatia|bolo|brownie|pudim/.test(txt)&&!/doce|sobremesa/.test(bagText))s+=3;
+  if(/entrada|acompanhamento|batata|anéis|aneis|nuggets|coxinha/.test(txt)&&/pizza|burger|prato|moqueca|churras|rodízio|rodizio/.test(bagText))s+=2;
+  if(!bagCats.has((it.cat||"").toLowerCase()))s+=1;
+  ['pizza','burger','moqueca','espeto','rodízio','rodizio'].forEach(function(w){if(bagText.indexOf(w)>=0&&txt.indexOf(w)>=0&&!/doce|sobremesa/.test(txt))s-=3});
+  return s}
+ return items.map(function(it,i){return{it:it,i:i,s:score(it)}}).filter(function(x){
+  if(inBag.has(x.i)||!x.it.img||/combo/i.test(x.it.name))return false;
+  if(comboText){var words=x.it.name.toLowerCase().split(/\s+/).filter(function(w){return w.length>3});
+   var hits=words.filter(function(w){return comboText.indexOf(w)>=0}).length;
+   if(words.length&&hits>=Math.ceil(words.length/2))return false;
+   if(/refri/.test(comboText)&&/refri|refrigerante/.test(x.it.name.toLowerCase()))return false;
+   if(/batata|fritas/.test(comboText)&&/batata|frita/.test(x.it.name.toLowerCase()))return false}
+  return true}).sort(function(a,b){return b.s-a.s}).slice(0,6)}
+function renderBag(){var box=$("pz-lines"),tt=totals();
+ if(!bag.size){box.innerHTML='<div class="pz-empty"><span>'+BAG_SVG+'</span><p>Sua sacola está vazia.<br>Escolha algo gostoso no cardápio.</p></div>'}
+ else{box.innerHTML="";bag.forEach(function(q,i){var it=items[i];var d=document.createElement("div");d.className="pz-line";
+  d.innerHTML=(it.img?'<span class="pz-thumb"><img src="'+it.img+'" alt="'+esc(it.name)+'">'+(it.illus?'<span class="pz-selo">foto ilustrativa</span>':"")+"</span>":"")+
+  '<div class="pz-line-info"><b>'+esc(it.name)+'</b><small>'+(it.price==null?"valor a confirmar":money(it.price)+" cada")+'</small>'+
+  '<strong>'+(it.price==null?"valor a confirmar":money(it.price*q))+"</strong></div>"+
+  '<div class="pz-line-ctl"><span class="pz-qty"><button type="button" data-dec="'+i+'" aria-label="Diminuir">−</button><b>'+q+'</b><button type="button" data-inc="'+i+'" aria-label="Aumentar">+</button></span>'+
+  '<button type="button" class="pz-remove" data-rem="'+i+'">Remover</button></div>';
+  box.appendChild(d)})}
+ var recos=recoItems(),rw=$("pz-reco"),rr=$("pz-reco-row");
+ if(recos.length&&bag.size){rw.hidden=false;rr.innerHTML="";
+  recos.forEach(function(x){var d=document.createElement("div");d.className="pz-reco-card";
+   d.innerHTML='<span class="pz-reco-img"><img src="'+x.it.img+'" alt="'+esc(x.it.name)+'">'+(x.it.illus?'<span class="pz-selo">foto ilustrativa</span>':"")+'</span><b>'+esc(x.it.name)+'</b><small>'+(x.it.price==null?"valor a confirmar":money(x.it.price))+'</small><button type="button" data-reco="'+x.i+'">Adicionar</button>';
+   rr.appendChild(d)})}
+ else rw.hidden=true;
+ $("pz-total").innerHTML=tt.n?(tt.pending?(tt.t>0?"Total parcial "+money(tt.t):"Total a confirmar com a casa")+'<small>Itens com valor a confirmar entram no fechamento com a casa.</small>':"Total "+money(tt.t)):"";
+ refreshCount(false)}
+function changeQty(i,d){var q=(bag.get(i)||0)+d;
+ if(q<=0){confirmBox({title:"Remover da sacola?",img:items[i].img,ok:"Remover",
+   body:"<p><b>"+esc(items[i].name)+"</b> sai do seu pedido.</p>",
+   onOk:function(){bag.delete(i);renderBag()}});return}
+ bag.set(i,q);renderBag()}
+$("pz-lines").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
+ if(b.dataset.inc!=null)addItem(+b.dataset.inc,null);
+ else if(b.dataset.dec!=null)changeQty(+b.dataset.dec,-1);
+ else if(b.dataset.rem!=null){var i=+b.dataset.rem;
+  confirmBox({title:"Remover da sacola?",img:items[i].img,ok:"Remover",
+   body:"<p><b>"+esc(items[i].name)+"</b> sai do seu pedido.</p>",
+   onOk:function(){bag.delete(i);renderBag()}})}});
+$("pz-reco-row").addEventListener("click",function(e){var b=e.target.closest("[data-reco]");if(!b)return;
+ var card=b.closest(".pz-reco-card");addItem(+b.dataset.reco,card?card.querySelector("img"):null)});
+/* formulario */
+root.querySelectorAll("[data-mode]").forEach(function(b){b.addEventListener("click",function(){
+ state.mode=b.dataset.mode;root.querySelectorAll("[data-mode]").forEach(function(x){x.classList.toggle("on",x===b)});
+ $("pz-addr").hidden=state.mode!=="entrega";clearInvalid(b.closest(".pz-field"))})});
+root.querySelectorAll("[data-pay]").forEach(function(b){b.addEventListener("click",function(){
+ state.pay=b.dataset.pay;root.querySelectorAll("[data-pay]").forEach(function(x){x.classList.toggle("on",x===b)});
+ $("pz-troco-wrap").hidden=state.pay!=="Dinheiro";clearInvalid(b.closest(".pz-field"))})});
+function markInvalid(el){if(!el)return;el.classList.add("pz-invalid");el.classList.remove("pz-shake");void el.offsetWidth;el.classList.add("pz-shake")}
+function clearInvalid(el){if(el)el.classList.remove("pz-invalid")}
+["pz-nome","pz-endereco"].forEach(function(id){$(id).addEventListener("input",function(){clearInvalid($(id).closest(".pz-field"))})});
+function buildMessage(){var tt=totals(),L=[];
+ L.push("Olá, "+CFG.name+"! Quero fazer um pedido pelo site.","");
+ L.push("PEDIDO");
+ bag.forEach(function(q,i){var it=items[i];L.push(q+" x "+it.name+(it.price==null?" (valor a confirmar)":" - "+money(it.price*q)))});
+ L.push(tt.pending?(tt.t>0?"Total parcial "+money(tt.t)+" mais itens com valor a confirmar":"Total a confirmar com a casa"):"Total "+money(tt.t),"");
+ L.push("CLIENTE","Nome "+$("pz-nome").value.trim());
+ if(CFG.niche&&$("pz-niche")&&$("pz-niche").value.trim())L.push(CFG.niche.label+" "+$("pz-niche").value.trim());
+ L.push("");
+ if(state.mode==="entrega"){L.push("ENTREGA","Endereço "+$("pz-endereco").value.trim());
+  if($("pz-complemento").value.trim())L.push("Complemento "+$("pz-complemento").value.trim())}
+ else L.push("RETIRADA","Vou retirar na casa");
+ L.push("","PAGAMENTO",state.pay+(state.pay==="Dinheiro"&&$("pz-troco").value.trim()?" - troco para "+$("pz-troco").value.trim():""));
+ if($("pz-obs").value.trim())L.push("","OBSERVAÇÃO",$("pz-obs").value.trim());
+ return L.join("\n")}
+$("pz-send").addEventListener("click",function(){
+ if(!bag.size){confirmBox({title:"Sacola vazia",ok:"Ver cardápio",cancel:"Fechar",
+  body:"<p>Adicione pelo menos um item antes de enviar o pedido.</p>",
+  onOk:function(){closeBag();var c=document.getElementById("cardapio");if(c)c.scrollIntoView({behavior:"smooth"})}});return}
+ var missing=[];
+ if(!$("pz-nome").value.trim())missing.push($("pz-nome").closest(".pz-field"));
+ if(!state.mode)missing.push(root.querySelector("[data-mode]").closest(".pz-field"));
+ if(state.mode==="entrega"&&!$("pz-endereco").value.trim())missing.push($("pz-endereco").closest(".pz-field"));
+ if(!state.pay)missing.push(root.querySelector("[data-pay]").closest(".pz-field"));
+ if(missing.length){missing.forEach(markInvalid);
+  var f=missing[0].querySelector("input,button");if(f)f.focus({preventScroll:false});
+  missing[0].scrollIntoView({behavior:"smooth",block:"center"});return}
+ var tt=totals(),rows="";
+ bag.forEach(function(q,i){rows+="<p>"+q+" x "+esc(items[i].name)+(items[i].price==null?" (valor a confirmar)":" - "+money(items[i].price*q))+"</p>"});
+ rows+="<p><b>"+(tt.pending?(tt.t>0?"Total parcial "+money(tt.t)+" mais itens a confirmar":"Total a confirmar com a casa"):"Total "+money(tt.t))+"</b></p>";
+ rows+="<p>"+(state.mode==="entrega"?"Entrega":"Retirada")+" · "+esc(state.pay)+"</p>";
+ confirmBox({title:"Enviar pedido?",ok:CFG.wa?"Enviar no WhatsApp":"Copiar e abrir Instagram",body:rows,onOk:function(){
+  var msg=buildMessage();
+  if(CFG.wa){window.open("https://wa.me/"+CFG.wa+"?text="+encodeURIComponent(msg),"_blank","noopener")}
+  else{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(msg).catch(function(){});
+   window.open(CFG.insta,"_blank","noopener")}}})});
+/* flutuante e saidas */
+function exitConfirm(label,url){confirmBox({title:"Sair do site?",ok:"Abrir "+label,
+ body:"<p>Você vai para o "+esc(label)+" da casa. Seu pedido na sacola continua aqui quando voltar.</p>",
+ onOk:function(){window.open(url,"_blank","noopener")}})}
+floatBtn.addEventListener("click",function(){
+ if(CFG.wa)exitConfirm("WhatsApp","https://wa.me/"+CFG.wa+"?text="+encodeURIComponent("Olá, "+CFG.name+"! Vim pelo site e quero tirar uma dúvida."));
+ else exitConfirm("Instagram",CFG.insta)});
+document.addEventListener("click",function(e){var a=e.target.closest?e.target.closest("a[href]"):null;
+ if(!a||a.closest("#pz-root"))return;var href=a.getAttribute("href")||"";
+ if(!/^https?:\/\//.test(href))return;
+ var label=/instagram\.com/.test(href)?"Instagram":/wa\.me|whatsapp/.test(href)?"WhatsApp":/google\.com\/maps|maps\.google/.test(href)?"Google Maps":/waze\.com/.test(href)?"Waze":null;
+ if(!label)return;e.preventDefault();exitConfirm(label,href)},true);
+/* labels apos filtro/busca */
+var menuEl=document.getElementById("menu")||document.querySelector(".items");
+if(menuEl&&window.MutationObserver){var deb=null;
+ new MutationObserver(function(){clearTimeout(deb);deb=setTimeout(refreshAddLabels,60)}).observe(menuEl,{childList:true,subtree:true})}
+refreshCount(false);
+window.__PZ__={items:items,bag:bag,addItem:addItem,openBag:openBag,buildMessage:buildMessage};
+})();
 </script></body></html>
